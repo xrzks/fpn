@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -161,7 +162,7 @@ func requirePlanningAlias(t *testing.T, stored, alternate string) {
 		t.Fatal(err)
 	}
 	alias, err := os.Lstat(alternate)
-	if os.IsNotExist(err) {
+	if errors.Is(err, fs.ErrNotExist) {
 		t.Skipf("filesystem does not resolve %q as %q", alternate, stored)
 	}
 	if err != nil {

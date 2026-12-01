@@ -12,7 +12,7 @@ import (
 // files and symlinks only; directories, including the root, are never renamed.
 func Walk(root string, config Config) ([]string, error) {
 	if hasSkippedComponent(root) {
-		_, err := fmt.Fprintf(config.errWriter(), "fpn: %s: skipped\n", displayPath(root))
+		_, err := fmt.Fprintf(config.errWriter(), "warning: skipped %s\n", displayPath(root))
 		return nil, err
 	}
 	physical, special, err := resolveWalkRoot(root)
@@ -20,7 +20,7 @@ func Walk(root string, config Config) ([]string, error) {
 		return nil, rootPathError{path: root, err: err}
 	}
 	if hasSkippedComponent(physical) {
-		_, err := fmt.Fprintf(config.errWriter(), "fpn: %s: skipped\n", displayPath(physical))
+		_, err := fmt.Fprintf(config.errWriter(), "warning: skipped %s\n", displayPath(physical))
 		return nil, err
 	}
 	info, err := os.Lstat(physical)
@@ -39,7 +39,7 @@ func Walk(root string, config Config) ([]string, error) {
 		var cache directoryCache
 		d, err := cache.get(filepath.Dir(physical))
 		if err != nil {
-			return nil, fmt.Errorf("fpn: resolve parent of %s: %w", displayPath(physical), err)
+			return nil, fmt.Errorf("failed to resolve parent of %s: %w", displayPath(physical), err)
 		}
 		if err := d.validateSource(filepath.Base(physical)); err != nil {
 			return nil, err
@@ -62,7 +62,7 @@ func Walk(root string, config Config) ([]string, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("fpn: %s: %w", displayPath(physical), err)
+		return nil, fmt.Errorf("failed to walk %s: %w", displayPath(physical), err)
 	}
 	return paths, nil
 }
@@ -72,7 +72,7 @@ func Walk(root string, config Config) ([]string, error) {
 // when the argument has a trailing slash: final symlinks are entries, not trees.
 func resolveWalkRoot(root string) (physical string, special bool, err error) {
 	if root == "" {
-		return "", false, fmt.Errorf("fpn: path argument must not be empty")
+		return "", false, fmt.Errorf("path argument must not be empty")
 	}
 	root = filepath.FromSlash(root)
 	raw := strings.TrimRight(root, string(filepath.Separator))

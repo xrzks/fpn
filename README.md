@@ -100,18 +100,18 @@ collision checks, exclusions, and platform guarantees.
 ## Development
 
 ```sh
-go test ./...
-go vet ./...
-go build .
+just check    # golangci-lint (with gofmt and go vet), go test -race
+just build    # bin/fpn, stamped with git describe
 ```
 
 `fpn --version` reports the version Go records at install time. To stamp a
 version into a local build, use `go build -ldflags "-X main.version=v1.0.0" .`.
 
-The root `main.go` is a thin entry point. `internal/cli` defines the command and
-flags using `urfave/cli/v3`. `internal/normalize` owns traversal, normalization
-planning, reporting, and platform-specific safe renames; it returns errors to
-the caller and supports injected output writers.
+The root `main.go` is a thin entry point that cancels on `SIGINT`/`SIGTERM`.
+`internal/cli` defines the command and flags using `urfave/cli/v3`.
+`internal/normalize` owns traversal, normalization planning, reporting, and
+platform-specific safe renames; it returns errors to the caller and supports
+injected output writers.
 
 ## License
 

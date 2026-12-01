@@ -12,14 +12,7 @@ import (
 
 func TestRunMissingPathDiagnostic(t *testing.T) {
 	base := t.TempDir()
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(base); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(old) })
+	t.Chdir(base)
 
 	for _, path := range []string{
 		"ijferowijf",
@@ -33,7 +26,7 @@ func TestRunMissingPathDiagnostic(t *testing.T) {
 			if !errors.Is(err, os.ErrNotExist) || !errors.As(err, &pathErr) {
 				t.Fatalf("path %q: lost missing-path cause: %v", path, err)
 			}
-			want := "fpn: " + displayPath(path) + ": " + pathErr.Err.Error()
+			want := displayPath(path) + ": " + pathErr.Err.Error()
 			if got := err.Error(); got != want {
 				t.Fatalf("Error() = %q, want %q", got, want)
 			}
@@ -76,7 +69,7 @@ func TestDiagnosticErrorNestedPaths(t *testing.T) {
 	if got := err.Error(); got != want {
 		t.Fatalf("Error() = %q, want %q", got, want)
 	}
-	if err.Unwrap() != original || !errors.Is(err, cause) || !errors.Is(err, wrapped) {
+	if err.Unwrap() != original || !errors.Is(err, cause) || !errors.Is(err, wrapped) { //nolint:errorlint // Unwrap must return the identical error
 		t.Fatal("lost original error tree")
 	}
 	var gotPath *os.PathError

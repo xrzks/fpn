@@ -2,7 +2,9 @@ package normalize
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -181,7 +183,7 @@ func TestNormalizePathsPreservesParentNames(t *testing.T) {
 			if data, err := os.ReadFile(present); err != nil || string(data) != "original" {
 				t.Fatalf("file under original parent = %q, %v", data, err)
 			}
-			if _, err := os.Lstat(absent); !os.IsNotExist(err) {
+			if _, err := os.Lstat(absent); !errors.Is(err, fs.ErrNotExist) {
 				t.Fatalf("unexpected entry %q: %v", absent, err)
 			}
 		})
@@ -213,14 +215,7 @@ func touch(t *testing.T, base string, files ...string) {
 // chdir moves into dir for the duration of the test so relative paths work.
 func chdir(t *testing.T, dir string) {
 	t.Helper()
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(dir); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { os.Chdir(old) })
+	t.Chdir(dir)
 }
 
 func sorted(s []string) []string {
@@ -285,7 +280,11 @@ func TestWalkNonRecursiveDoesNotReadDir(t *testing.T) {
 	if err := os.Chmod(child, 0o000); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { os.Chmod(child, 0o755) })
+	t.Cleanup(func() {
+		if err := os.Chmod(child, 0o755); err != nil {
+			t.Error(err)
+		}
+	})
 
 	got, err := Walk(root, Config{})
 	if err != nil {
@@ -422,7 +421,7 @@ func TestRunAliasedParentCollision(t *testing.T) {
 				case "case-insensitive":
 					parentAlias := filepath.Join(base, "parent")
 					info, err := os.Stat(parentAlias)
-					if os.IsNotExist(err) {
+					if errors.Is(err, fs.ErrNotExist) {
 						t.Skip("filesystem has case-sensitive directory lookup")
 					}
 					if err != nil {
@@ -448,7 +447,7 @@ func TestRunAliasedParentCollision(t *testing.T) {
 						t.Errorf("source %q changed: content=%q, err=%v", source, got, err)
 					}
 				}
-				if _, err := os.Lstat("a-b"); !os.IsNotExist(err) {
+				if _, err := os.Lstat("a-b"); !errors.Is(err, fs.ErrNotExist) {
 					t.Fatalf("destination must remain absent: %v", err)
 				}
 			})

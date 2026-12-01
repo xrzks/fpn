@@ -3,48 +3,68 @@ package cli
 import (
 	"bytes"
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
 
+// run executes the command with captured output, as main would.
+func run(t *testing.T, args ...string) (stdout, stderr string, err error) {
+	t.Helper()
+	var out, diagnostics bytes.Buffer
+	cmd := New("test")
+	cmd.Writer, cmd.ErrWriter = &out, &diagnostics
+	err = cmd.Run(context.Background(), append([]string{"fpn"}, args...))
+	return out.String(), diagnostics.String(), err
+}
+
 func TestHelp(t *testing.T) {
 	for _, flag := range []string{"--help", "-h"} {
 		t.Run(flag, func(t *testing.T) {
-			var out, diagnostics bytes.Buffer
-			cmd := New("test")
-			cmd.Writer, cmd.ErrWriter = &out, &diagnostics
-			if err := cmd.Run(context.Background(), []string{"fpn", flag}); err != nil {
+			out, diagnostics, err := run(t, flag)
+			if err != nil {
 				t.Fatal(err)
 			}
-			for _, want := range []string{"fpn", "<path>", "--dry-run", "--recursive", "-r", "--help", "leaving all directories unchanged"} {
-				if !strings.Contains(out.String(), want) {
-					t.Errorf("help missing %q: %s", want, &out)
+			for _, want := range []string{"fpn", "normalize file and directory names", "<path>", "--dry-run", "--recursive", "-r", "--help", "--version", "leaving all directories unchanged"} {
+				if !strings.Contains(out, want) {
+					t.Errorf("help missing %q: %s", want, out)
 				}
 			}
-			if diagnostics.Len() != 0 {
-				t.Fatalf("unexpected diagnostics: %s", &diagnostics)
+			if diagnostics != "" {
+				t.Fatalf("unexpected diagnostics: %s", diagnostics)
 			}
 		})
 	}
 }
 
+func TestVersion(t *testing.T) {
+	out, diagnostics, err := run(t, "--version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out, "test") {
+		t.Fatalf("version output %q does not contain the version", out)
+	}
+	if diagnostics != "" {
+		t.Fatalf("unexpected diagnostics: %s", diagnostics)
+	}
+}
+
 func TestInvalidArguments(t *testing.T) {
-	for _, args := range [][]string{nil, {"--unknown"}, {"--dry-run=invalid"}} {
+	for _, args := range [][]string{nil, {"--unknown"}, {"--dry-run=invalid"}, {"a", "b"}, {""}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {
-			var out, diagnostics bytes.Buffer
-			cmd := New("test")
-			cmd.Writer, cmd.ErrWriter = &out, &diagnostics
-			err := cmd.Run(context.Background(), append([]string{"fpn"}, args...))
+			out, diagnostics, err := run(t, args...)
 			if err == nil {
 				t.Fatal("expected error")
 			}
-			if len(args) == 0 && !strings.Contains(err.Error(), "please specify") {
-				t.Fatalf("unexpected error: %v", err)
+			if !strings.Contains(err.Error(), "see fpn --help") {
+				t.Fatalf("error does not point at --help: %v", err)
 			}
-			if out.Len() != 0 || diagnostics.Len() != 0 {
-				t.Fatalf("returned error should be reported only by main: stdout=%q stderr=%q", &out, &diagnostics)
+			if out != "" || diagnostics != "" {
+				t.Fatalf("returned error should be reported only by main: stdout=%q stderr=%q", out, diagnostics)
 			}
 		})
 	}
@@ -52,14 +72,7 @@ func TestInvalidArguments(t *testing.T) {
 
 func TestEmptyPathRejectedBeforeMutations(t *testing.T) {
 	base := t.TempDir()
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(base); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(old) })
+	t.Chdir(base)
 	if err := os.WriteFile("My File", []byte("original"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +100,7 @@ func TestEmptyPathRejectedBeforeMutations(t *testing.T) {
 				if err != nil || string(data) != "original" {
 					t.Fatalf("source changed: content=%q error=%v", data, err)
 				}
-				if _, err := os.Lstat("my-file"); !os.IsNotExist(err) {
+				if _, err := os.Lstat("my-file"); !errors.Is(err, fs.ErrNotExist) {
 					t.Fatalf("unexpected destination: %v", err)
 				}
 			})
@@ -153,14 +166,7 @@ func TestRenameFlags(t *testing.T) {
 
 func TestEndOfFlags(t *testing.T) {
 	base := t.TempDir()
-	old, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Chdir(base); err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() { _ = os.Chdir(old) })
+	t.Chdir(base)
 	if err := os.WriteFile("-My File", nil, 0o644); err != nil {
 		t.Fatal(err)
 	}

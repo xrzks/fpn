@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -87,7 +88,7 @@ func TestExpansionDistinctTargetsRemainIndependent(t *testing.T) {
 	touch(t, base, "A File", "ß File", "ss_File")
 	if _, err := os.Lstat("ss File"); err == nil {
 		t.Skip("filesystem aliases expanded case folds")
-	} else if !os.IsNotExist(err) {
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		t.Fatal(err)
 	}
 	if err := Run([]string{"."}, Config{Recursive: true, Writer: io.Discard}); err != nil {

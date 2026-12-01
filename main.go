@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
 	"runtime/debug"
+	"syscall"
 
 	"github.com/xrzks/fpn/internal/cli"
 )
@@ -13,7 +15,16 @@ import (
 var version string
 
 func main() {
-	if err := cli.New(buildVersion()).Run(context.Background(), os.Args); err != nil {
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	err := cli.New(buildVersion()).Run(ctx, os.Args)
+	switch {
+	case err == nil:
+	case ctx.Err() != nil:
+		// Interrupted: the user already knows, so exit quietly with 128+SIGINT.
+		os.Exit(130)
+	default:
 		fmt.Fprintf(os.Stderr, "error: %v\n", err)
 		os.Exit(1)
 	}

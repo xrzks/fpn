@@ -111,7 +111,7 @@ func (d *directory) isAlias(name, alternate string) (alias, checked bool, err er
 		return false, true, nil // A separately listed entry is never an alias.
 	}
 	other, err := os.Lstat(filepath.Join(d.path, alternate))
-	if os.IsNotExist(err) {
+	if errors.Is(err, fs.ErrNotExist) {
 		return false, true, nil
 	}
 	if errors.Is(err, syscall.ENAMETOOLONG) {
@@ -140,7 +140,7 @@ func (d *directory) nameKey(name string) string {
 // short-name, or inode alias. Lookup rules are used only for target collisions.
 func (d *directory) validateSource(name string) error {
 	if d.entries[name] == nil {
-		return fmt.Errorf("fpn: source basename %q does not exactly match a stored directory entry in %q", name, d.path)
+		return fmt.Errorf("source basename %q does not exactly match a stored directory entry in %q", name, d.path)
 	}
 	return nil
 }

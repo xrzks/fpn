@@ -34,13 +34,21 @@ func New(version string) *cli.Command {
 		OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error {
 			return fmt.Errorf("%w (see fpn --help)", err)
 		},
-		Action: func(_ context.Context, cmd *cli.Command) error {
-			return normalize.Run(cmd.Args().Slice(), normalize.Config{
-				DryRun:    cmd.Bool("dry-run"),
-				Recursive: cmd.Bool("recursive"),
-				Writer:    cmd.Root().Writer,
-				ErrWriter: cmd.Root().ErrWriter,
-			})
-		},
+		Action: runRoot,
 	}
+}
+
+func runRoot(_ context.Context, cmd *cli.Command) error {
+	switch {
+	case cmd.NArg() != 1:
+		return fmt.Errorf("please specify exactly one directory or file (see fpn --help)")
+	case cmd.Args().First() == "":
+		return fmt.Errorf("path argument must not be empty (see fpn --help)")
+	}
+	return normalize.Run(cmd.Args().Slice(), normalize.Config{
+		DryRun:    cmd.Bool("dry-run"),
+		Recursive: cmd.Bool("recursive"),
+		Writer:    cmd.Root().Writer,
+		ErrWriter: cmd.Root().ErrWriter,
+	})
 }

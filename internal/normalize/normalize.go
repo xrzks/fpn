@@ -3,6 +3,7 @@ package normalize
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -22,21 +23,21 @@ func NormalizePaths(paths []string, config Config) error {
 	byTarget := make(map[entryID][]int)
 	for _, path := range paths {
 		if path == "" {
-			return fmt.Errorf("fpn: invalid normalized basename for empty path")
+			return fmt.Errorf("invalid normalized basename for empty path")
 		}
 		physical, special, err := resolveWalkRoot(path)
 		if err != nil {
-			return fmt.Errorf("fpn: resolve %s: %w", displayPath(path), err)
+			return fmt.Errorf("failed to resolve %s: %w", displayPath(path), err)
 		}
 		if special {
 			continue
 		}
 		d, err := cache.get(filepath.Dir(physical))
 		if err != nil {
-			return fmt.Errorf("fpn: resolve parent of %s: %w", displayPath(path), err)
+			return fmt.Errorf("failed to resolve parent of %s: %w", displayPath(path), err)
 		}
 		if _, err := os.Lstat(physical); err != nil {
-			return fmt.Errorf("fpn: %s: %w", displayPath(physical), err)
+			return fmt.Errorf("failed to inspect %s: %w", displayPath(physical), err)
 		}
 		base := filepath.Base(physical)
 		if err := d.validateSource(base); err != nil {
@@ -50,7 +51,7 @@ func NormalizePaths(paths []string, config Config) error {
 			continue
 		}
 		if normalized == "" || normalized == "." || normalized == ".." {
-			return fmt.Errorf("fpn: invalid normalized basename %q for %q: must not be empty, . or ..", normalized, physical)
+			return fmt.Errorf("invalid normalized basename %q for %q: must not be empty, \".\" or \"..\"", normalized, physical)
 		}
 		target := entryID{d, d.nameKey(normalized)}
 		byTarget[target] = append(byTarget[target], len(plan))
@@ -70,11 +71,11 @@ func NormalizePaths(paths []string, config Config) error {
 		}
 		op := plan[items[0]]
 		_, err := os.Lstat(op.to)
-		if os.IsNotExist(err) {
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
 		if err != nil {
-			return fmt.Errorf("fpn: inspect destination %s: %w", displayPath(op.to), err)
+			return fmt.Errorf("failed to inspect destination %s: %w", displayPath(op.to), err)
 		}
 		// Any existing destination is unsupported, even a lookup alias of
 		// the source. Never use inode equality to excuse hardlinks or symlinks.
@@ -86,7 +87,7 @@ func NormalizePaths(paths []string, config Config) error {
 		collisionErr := fmt.Errorf("%d collision(s); no renames performed", len(conflicts))
 		for _, conflict := range conflicts {
 			if _, err := fmt.Fprintln(config.errWriter(), conflict); err != nil {
-				return errors.Join(collisionErr, fmt.Errorf("fpn: write diagnostics: %w", err))
+				return errors.Join(collisionErr, fmt.Errorf("failed to write diagnostics: %w", err))
 			}
 		}
 		return collisionErr

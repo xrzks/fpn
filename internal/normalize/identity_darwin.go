@@ -12,5 +12,5 @@ func directoryKey(path string, info os.FileInfo) (string, error) {
 			return fmt.Sprintf("%d:%d", stat.Dev, stat.Ino), nil
 		}
 	}
-	return "", fmt.Errorf("fpn: directory identity for %q: unavailable stat information", path)
+	return "", fmt.Errorf("failed to identify directory %q: unavailable stat information", path)
 }

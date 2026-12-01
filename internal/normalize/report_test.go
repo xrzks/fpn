@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"os"
+	"io"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -69,8 +69,8 @@ func TestLogRenamesWriterError(t *testing.T) {
 
 func TestConfigDefaultWriters(t *testing.T) {
 	config := Config{}
-	if config.writer() != os.Stdout || config.errWriter() != os.Stderr {
-		t.Fatal("nil writers must default to standard output and standard error")
+	if config.writer() != io.Discard || config.errWriter() != io.Discard {
+		t.Fatal("nil writers must discard output rather than write to the process's stdio")
 	}
 }
 
@@ -91,7 +91,7 @@ func TestRunReportsToConfiguredWriters(t *testing.T) {
 				t.Fatalf("expected returned collision summary, got %v", err)
 			}
 			physical := physicalDir(t, base)
-			wantDiagnostics := fmt.Sprintf("fpn: .git: skipped\ncollision: %s would be produced by multiple sources: %s, %s\n",
+			wantDiagnostics := fmt.Sprintf("warning: skipped .git\ncollision: %s would be produced by multiple sources: %s, %s\n",
 				filepath.Join(physical, "a-b"), filepath.Join(physical, "A b"), filepath.Join(physical, "a_b"))
 			if diagnostics.String() != wantDiagnostics {
 				t.Fatalf("diagnostics = %q, want %q", diagnostics.String(), wantDiagnostics)

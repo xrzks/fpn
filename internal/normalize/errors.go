@@ -15,10 +15,10 @@ type rootPathError struct {
 func (e rootPathError) Unwrap() error { return e.err }
 func (e rootPathError) Error() string {
 	cause := e.err
-	if pathErr, ok := cause.(*os.PathError); ok {
+	if pathErr, ok := cause.(*os.PathError); ok { //nolint:errorlint // only the top-level PathError repeats the path
 		cause = pathErr.Err
 	}
-	return "fpn: " + displayPath(e.path) + ": " + formatDiagnostic(cause)
+	return displayPath(e.path) + ": " + formatDiagnostic(cause)
 }
 
 // diagnosticError changes only rendering; unwrapping retains the original tree.
@@ -28,7 +28,7 @@ func (e diagnosticError) Unwrap() error { return e.error }
 func (e diagnosticError) Error() string { return formatDiagnostic(e.error) }
 
 func formatDiagnostic(err error) string {
-	switch e := err.(type) {
+	switch e := err.(type) { //nolint:errorlint // renders one layer at a time, recursing into the rest
 	case rootPathError:
 		return e.Error()
 	case *os.PathError:
