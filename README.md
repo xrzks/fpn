@@ -17,11 +17,11 @@ Requires Go 1.27 or newer.
 fpn [options] <path>
 ```
 
-Renames one file, symlink, or directory (not its contents). With
-`--recursive`, renames every file and symlink below a directory instead, never
-the directories. Any collision aborts before anything is renamed, and existing
-files are never overwritten. A failure midway does not roll back earlier
-renames, and case-only renames on case-insensitive filesystems are refused.
+Renames one file, symlink, or directory (not its contents). With `--recursive`,
+renames every file and symlink below a directory instead, never the directories.
+Any collision aborts before anything is renamed, and existing files are never
+overwritten. A failure midway does not roll back earlier renames, and case-only
+renames on case-insensitive filesystems are refused.
 
 ## Options
 
