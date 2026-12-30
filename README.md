@@ -11,10 +11,22 @@ go install github.com/xrzks/fpn@latest
 
 Requires Go 1.27 or newer.
 
+For tab completion, install the completion script:
+
+```sh
+# fish
+fpn completion fish > ~/.config/fish/completions/fpn.fish
+# bash, in ~/.bashrc
+source <(fpn completion bash)
+# zsh, in ~/.zshrc, after compinit
+source <(fpn completion zsh)
+```
+
 ## Usage
 
 ```text
 fpn [options] <path>
+fpn completion <bash|zsh|fish>
 ```
 
 Renames one file, symlink, or directory (not its contents). With `--recursive`,
@@ -45,6 +57,13 @@ fpn -r .
 # a name starting with a dash
 fpn -- "-My File.txt"
 ```
+
+## Commands
+
+### `completion`
+
+Prints the completion script for `bash`, `zsh` or `fish` (see Install). To
+rename a path named `completion`, write `./completion`.
 
 ## Development
 

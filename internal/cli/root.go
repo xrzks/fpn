@@ -29,6 +29,13 @@ func New(version string) *cli.Command {
 				Usage:   "recursively rename files and symlinks, leaving all directories unchanged",
 			},
 		},
+		// Adds the `completion` command; see completion.go.
+		EnableShellCompletion:           true,
+		ConfigureShellCompletionCommand: configureCompletionCommand,
+		ShellComplete:                   completeRoot,
+		// Having a command makes urfave add a help command, which exits the
+		// process (status 3) for an unknown topic; --help covers it.
+		HideHelpCommand: true,
 		// Return usage errors instead of printing them with the full help; main
 		// prints the returned error, so this keeps it to a single line.
 		OnUsageError: func(_ context.Context, _ *cli.Command, err error, _ bool) error {
